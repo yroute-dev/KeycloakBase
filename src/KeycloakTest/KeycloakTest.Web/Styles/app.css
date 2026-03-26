@@ -1,0 +1,145 @@
+/* =============================================================================
+   app.css - TailwindCSS Eingabedatei
+   =============================================================================
+   Diese Datei ist die Quelldatei für TailwindCSS.
+   Sie wird durch den Build-Prozess in wwwroot/css/app.css kompiliert.
+   
+   Führe aus: npm run css:build (einmalig) oder npm run css:watch (Entwicklung)
+   ============================================================================= */
+
+/* Tailwind Basis-Direktiven */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================================================
+   Basisstile
+   ============================================================================= */
+@layer base {
+  /* Globale Schriftart und Hintergrund */
+  body {
+    @apply bg-gray-900 text-gray-100 antialiased;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Links standardmäßig ohne Unterstreichung */
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  /* Fokus-Stile für Barrierefreiheit */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-purple-500 ring-offset-2 ring-offset-gray-900;
+  }
+}
+
+/* =============================================================================
+   Komponenten-Stile
+   ============================================================================= */
+@layer components {
+  /* Navigation Link Stile */
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 
+           hover:text-white hover:bg-gray-700/50 transition-all duration-200;
+  }
+
+  .nav-link-active {
+    @apply text-white bg-purple-600/20 border-l-2 border-purple-500;
+  }
+
+  /* Button-Varianten */
+  .btn-primary {
+    @apply px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white 
+           rounded-lg transition-colors font-medium;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white 
+           rounded-lg transition-colors font-medium;
+  }
+
+  .btn-danger {
+    @apply px-4 py-2 bg-red-600 hover:bg-red-700 text-white 
+           rounded-lg transition-colors font-medium;
+  }
+
+  /* Formular-Eingabefelder */
+  .form-input {
+    @apply w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 
+           text-white placeholder-gray-400 
+           focus:ring-2 focus:ring-purple-500 focus:border-transparent;
+  }
+
+  /* Karten */
+  .card {
+    @apply bg-gray-800 rounded-xl p-6 border border-gray-700;
+  }
+
+  /* Badges für Rollen */
+  .badge-admin {
+    @apply px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-400 border border-red-500/30;
+  }
+
+  .badge-edit {
+    @apply px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30;
+  }
+
+  .badge-readonly {
+    @apply px-2 py-1 text-xs rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30;
+  }
+}
+
+/* =============================================================================
+   Utility-Erweiterungen
+   ============================================================================= */
+@layer utilities {
+  /* Scrollbar-Styling für WebKit-Browser */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-gray-800;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-gray-600 rounded-full;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-500;
+  }
+
+  /* Text-Schatten für bessere Lesbarkeit */
+  .text-shadow {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* =============================================================================
+   Blazor-spezifische Stile
+   ============================================================================= */
+
+/* Blazor Reconnect Modal */
+#components-reconnect-modal {
+  @apply fixed inset-0 z-50 bg-gray-900/90 flex items-center justify-center;
+}
+
+#components-reconnect-modal.components-reconnect-show {
+  display: flex;
+}
+
+#components-reconnect-modal.components-reconnect-hide,
+#components-reconnect-modal.components-reconnect-failed,
+#components-reconnect-modal.components-reconnect-rejected {
+  display: none;
+}
+
+/* Blazor Error UI */
+#blazor-error-ui {
+  display: none;
+}
+
+#blazor-error-ui.show {
+  @apply fixed bottom-0 left-0 right-0 p-4 bg-red-600 text-white text-center flex items-center justify-center gap-4;
+}

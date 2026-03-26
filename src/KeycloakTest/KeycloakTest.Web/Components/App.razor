@@ -1,0 +1,50 @@
+﻿@* =============================================================================
+   App.razor - Haupt-Layout der Blazor-Anwendung
+   =============================================================================
+   Bindet TailwindCSS ein und konfiguriert das grundlegende HTML-Dokument.
+   ============================================================================= *@
+
+<!DOCTYPE html>
+<html lang="de" class="dark">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="KeycloakTest - Demo für Authentifizierung mit Keycloak" />
+    <base href="/" />
+
+    <ResourcePreloader />
+
+    @* TailwindCSS - das Haupt-Stylesheet *@
+    <link rel="stylesheet" href="css/app.css" />
+
+    @* Fallback auf Bootstrap wenn TailwindCSS noch nicht kompiliert ist *@
+    @* <link rel="stylesheet" href="_content/KeycloakTest.Shared/lib/bootstrap/dist/css/bootstrap.min.css" /> *@
+    <link rel="stylesheet" href="_content/KeycloakTest.Shared/app.css" />
+    <link rel="stylesheet" href="KeycloakTest.Web.styles.css" />
+
+    @* Google Fonts - Inter für moderne Typografie *@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <ImportMap />
+    <link rel="icon" type="image/png" href="_content/KeycloakTest.Shared/favicon.png" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body class="min-h-screen bg-gray-900 text-gray-100">
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+
+    @* JavaScript für Zeitzone und Dark Mode *@
+    <script>
+        // Zeitzone an Server senden (für User Context)
+        window.getUserTimeZone = function() {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone;
+        };
+    </script>
+</body>
+
+</html>

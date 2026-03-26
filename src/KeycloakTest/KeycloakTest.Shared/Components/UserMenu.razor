@@ -1,0 +1,169 @@
+@* =============================================================================
+   UserMenu.razor - Benutzer-Menü Komponente
+   =============================================================================
+   Zeigt das Profilbild des Benutzers und bietet Login/Logout Funktionalität.
+   Diese Komponente wird typischerweise in der Navigation/Header verwendet.
+   ============================================================================= *@
+
+@* ### Keycloak Login Code *@
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IUserProfileService UserProfileService
+
+<div class="relative">
+    <AuthorizeView>
+        <Authorized>
+            @* Eingeloggter Benutzer - Profilbild mit Dropdown *@
+            <button @onclick="ToggleDropdown" 
+                    @onclick:stopPropagation="true"
+                    class="flex items-center gap-2 p-1 rounded-lg hover:bg-gray-700 transition-colors">
+                @* Profilbild oder Platzhalter *@
+                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full overflow-hidden bg-gray-600 flex items-center justify-center">
+                    @if (!string.IsNullOrEmpty(ProfileImageUrl))
+                    {
+                        <img src="@ProfileImageUrl" alt="Profilbild" class="w-full h-full object-cover" />
+                    }
+                    else
+                    {
+                        @* Initialen als Fallback *@
+                        <span class="text-sm font-medium text-gray-300">
+                            @GetInitials(context.User.Identity?.Name)
+                        </span>
+                    }
+                </div>
+                @* Benutzername (nur auf größeren Bildschirmen) *@
+                <span class="hidden md:block text-sm text-gray-300">
+                    @context.User.Identity?.Name
+                </span>
+                @* Dropdown-Pfeil *@
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+            @* Dropdown-Menü *@
+            @if (IsDropdownOpen)
+            {
+                <div class="fixed left-4 right-4 top-16 w-auto max-w-[calc(100vw-2rem)] bg-gray-800 rounded-lg shadow-lg border border-gray-700 py-1 z-50 max-h-[70vh] overflow-auto md:absolute md:right-0 md:left-auto md:max-w-none md:w-56 md:top-auto md:mt-2">
+                    @* Benutzerinfo *@
+                    <div class="px-4 py-2 border-b border-gray-700">
+                        <p class="text-sm font-medium text-white">@context.User.Identity?.Name</p>
+                        <p class="text-xs text-gray-400">@GetEmail(context.User)</p>
+                    </div>
+                    
+                    @* Menü-Links *@
+                    <a href="/profile" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            Mein Profil
+                        </span>
+                    </a>
+                    
+                    <a href="/change-password" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                            </svg>
+                            Passwort ändern
+                        </span>
+                    </a>
+                    
+                    <div class="border-t border-gray-700 mt-1 pt-1">
+                        <button @onclick="HandleLogout" class="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                Abmelden
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            }
+        </Authorized>
+        <NotAuthorized>
+            @* Nicht eingeloggt - Login-Button *@
+            <button @onclick="HandleLogin" 
+                    class="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors text-sm font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+                Anmelden
+            </button>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    /// <summary>
+    /// URL zum Profilbild des Benutzers (optional).
+    /// </summary>
+    [Parameter]
+    public string? ProfileImageUrl { get; set; }
+
+    [Inject]
+    public IAuthNavigationService AuthNavigation { get; set; } = default!;
+
+    private bool IsDropdownOpen { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(ProfileImageUrl))
+        {
+            return;
+        }
+        try
+        {
+            var profile = await UserProfileService.GetAsync();
+            if (!string.IsNullOrWhiteSpace(profile.ProfileImageBase64) && !string.IsNullOrWhiteSpace(profile.ProfileImageMimeType))
+            {
+                ProfileImageUrl = $"data:{profile.ProfileImageMimeType};base64,{profile.ProfileImageBase64}";
+            }
+        }
+        catch
+        {
+            // ignore profile load failures in the menu
+        }
+    }
+
+    /// <summary>
+    /// Öffnet/schließt das Dropdown-Menü.
+    /// </summary>
+    private void ToggleDropdown()
+    {
+        IsDropdownOpen = !IsDropdownOpen;
+    }
+
+    /// <summary>
+    /// Extrahiert die Initialen aus dem Benutzernamen.
+    /// </summary>
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        
+        return name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
+    }
+
+    /// <summary>
+    /// Extrahiert die E-Mail aus den Claims.
+    /// </summary>
+    private string GetEmail(System.Security.Claims.ClaimsPrincipal user)
+    {
+        return user.FindFirst("email")?.Value 
+            ?? user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value 
+            ?? "";
+    }
+
+    private Task HandleLogin() => AuthNavigation.LoginAsync("/");
+
+    private Task HandleLogout() => AuthNavigation.LogoutAsync();
+}

@@ -1,0 +1,12 @@
+{
+  "name": "keycloaktest.web",
+  "version": "1.0.0",
+  "description": "TailwindCSS build for KeycloakTest",
+  "scripts": {
+    "css:build": "npx tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --minify",
+    "css:watch": "npx tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --watch=always"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  }
+}

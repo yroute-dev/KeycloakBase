@@ -1,0 +1,32 @@
+[
+  {
+    "Name": "Maui Win",
+    "Projects": [
+      {
+        "Path": "KeycloakTest.AppHost\\KeycloakTest.AppHost.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "KeycloakTest\\KeycloakTest\\KeycloakTest.csproj",
+        "Action": "Start",
+        "DebugTarget": "Windows Machine (MSIX)"
+      }
+    ]
+  },
+  {
+    "Name": "Maui Android",
+    "Projects": [
+      {
+        "Path": "KeycloakTest.AppHost\\KeycloakTest.AppHost.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "KeycloakTest\\KeycloakTest\\KeycloakTest.csproj",
+        "Action": "Start",
+        "DebugTarget": "Android-Emulator"
+      }
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!--<UserSecretsId>db795613-7833-4bb7-ba25-18fefceacac0</UserSecretsId>-->
+  </PropertyGroup>
+
+  <!-- Verschachtelte Anzeige von appsettings-Dateien im Projektmappen-Explorer -->
+  <ItemGroup>
+    <None Update="appsettings.Development.json">
+      <DependentUpon>appsettings.json</DependentUpon>
+    </None>
+    <None Include="appsettings.Development.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\KeycloakTest.ServiceDefaults\KeycloakTest.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\KeycloakTest.Shared\KeycloakTest.Shared.csproj" />
+    <ProjectReference Include="..\..\YRoute.Keycloak.Base\YRoute.Keycloak.Base.csproj" />
+    <ProjectReference Include="..\..\YRoute.Keycloak.Web\YRoute.Keycloak.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- OpenID Connect Authentifizierung f�r Keycloak -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.2" />
+
+    <!-- MongoDB f�r Profilbilder -->
+    <PackageReference Include="Aspire.MongoDB.Driver" Version="13.1.0" />
+
+    <!-- HTTP Client f�r API-Aufrufe mit Token-Weiterleitung -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.2" />
+  </ItemGroup>
+
+</Project>

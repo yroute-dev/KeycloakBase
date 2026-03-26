@@ -1,0 +1,14 @@
+﻿bin/
+obj/
+.vs/
+/src/YRoute.App/msbuild.binlog
+*csproj.user
+*.log
+# große Build-/Log-Dateien ignorieren
+buildlog.txt
+*.binlog
+src/Tailwind/tw.exe
+/src/YRoute.Shared.Components/node_modules/@tailwindcss/oxide-win32-x64-msvc/tailwindcss-oxide.win32-x64-msvc.node
+.DS_Store
+**/.DS_Store
+node_modules/

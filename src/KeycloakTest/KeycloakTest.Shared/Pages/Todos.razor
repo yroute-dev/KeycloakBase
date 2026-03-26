@@ -1,0 +1,556 @@
+@* =============================================================================
+   Todos.razor - ToDo-Liste Seite
+   =============================================================================
+   Hauptseite für die ToDo-Verwaltung mit CRUD-Operationen.
+   Demonstriert rollenbasierte Autorisierung in der UI.
+   ============================================================================= *@
+
+@page "/todos"
+@attribute [Authorize(Policy = "CanRead")]
+@inject HttpClient Http
+@inject ILogger<Todos> Logger
+
+<PageTitle>ToDo-Liste - KeycloakTest</PageTitle>
+
+<div class="max-w-4xl mx-auto">
+    @* Header mit Titel und Erstellen-Button *@
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2">Meine ToDos</h1>
+            <p class="text-gray-400">Verwalte deine Aufgaben.</p>
+        </div>
+        
+        @* Erstellen-Button nur für edit/admin *@
+        <AuthorizeView Policy="CanEdit">
+            <Authorized>
+                <button @onclick="ShowCreateModal" 
+                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors font-medium flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Neues ToDo
+                </button>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+
+    @* Filter und Suche *@
+    <div class="bg-gray-800 rounded-xl p-4 border border-gray-700 mb-6">
+        <div class="flex flex-col sm:flex-row gap-4">
+            @* Suche *@
+            <div class="flex-1">
+                <input type="text" 
+                       @bind="SearchTerm" 
+                       @bind:event="oninput"
+                       @onkeyup="OnSearchKeyUp"
+                       placeholder="Suchen..." 
+                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+            </div>
+            
+            @* Filter: Status *@
+            <select @bind="FilterCompleted" 
+                    @bind:after="LoadTodos"
+                    class="bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <option value="">Alle</option>
+                <option value="false">Offen</option>
+                <option value="true">Erledigt</option>
+            </select>
+            
+            @* Filter: Priorität *@
+            <select @bind="FilterPriority" 
+                    @bind:after="LoadTodos"
+                    class="bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <option value="">Alle Prioritäten</option>
+                <option value="1">Hoch</option>
+                <option value="2">Mittel</option>
+                <option value="3">Niedrig</option>
+            </select>
+        </div>
+    </div>
+
+    @* Ladeanzeige *@
+    @if (IsLoading)
+    {
+        <div class="flex items-center justify-center py-12">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+        </div>
+    }
+    @* Fehlermeldung *@
+    else if (Error != null)
+    {
+        <div class="bg-red-500/20 border border-red-500/30 rounded-xl p-6 text-center">
+            <p class="text-red-400 mb-4">@Error</p>
+            <button @onclick="LoadTodos" 
+                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors">
+                Erneut versuchen
+            </button>
+        </div>
+    }
+    @* Leere Liste *@
+    else if (TodoList?.Items == null || TodoList.Items.Count == 0)
+    {
+        <div class="bg-gray-800 rounded-xl p-12 border border-gray-700 text-center">
+            <svg class="w-16 h-16 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <h3 class="text-lg font-semibold text-gray-400 mb-2">Keine ToDos gefunden</h3>
+            <p class="text-gray-500 mb-4">Erstelle dein erstes ToDo!</p>
+            
+            <AuthorizeView Policy="CanEdit">
+                <Authorized>
+                    <button @onclick="ShowCreateModal" 
+                            class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                        ToDo erstellen
+                    </button>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+    }
+    @* ToDo-Liste *@
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var todo in TodoList.Items)
+            {
+                <div class="bg-gray-800 rounded-xl p-4 border border-gray-700 hover:border-gray-600 transition-colors @(todo.IsCompleted ? "opacity-60" : "")">
+                    <div class="flex items-start gap-4">
+                        @* Checkbox (alle dürfen klicken - auch readonly!) *@
+                        <button @onclick="() => ToggleCompleted(todo)" 
+                                class="mt-1 flex-shrink-0">
+                            <div class="w-6 h-6 rounded-full border-2 @(todo.IsCompleted ? "bg-green-500 border-green-500" : "border-gray-500 hover:border-purple-500") transition-colors flex items-center justify-center">
+                                @if (todo.IsCompleted)
+                                {
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                }
+                            </div>
+                        </button>
+                        
+                        @* Inhalt *@
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-lg font-medium text-white @(todo.IsCompleted ? "line-through text-gray-400" : "")">
+                                @todo.Title
+                            </h3>
+                            
+                            @if (!string.IsNullOrEmpty(todo.Description))
+                            {
+                                <p class="text-gray-400 text-sm mt-1 @(todo.IsCompleted ? "line-through" : "")">
+                                    @todo.Description
+                                </p>
+                            }
+                            
+                            <div class="flex flex-wrap items-center gap-3 mt-3">
+                                @* Priorität *@
+                                <span class="px-2 py-1 text-xs rounded-full @GetPriorityClass(todo.Priority)">
+                                    @GetPriorityText(todo.Priority)
+                                </span>
+                                
+                                @* Fälligkeitsdatum *@
+                                @if (todo.DueDate.HasValue)
+                                {
+                                    <span class="text-xs text-gray-400 flex items-center gap-1">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        @todo.DueDate.Value.ToString("dd.MM.yyyy")
+                                    </span>
+                                }
+                                
+                                @* Erstellt am *@
+                                <span class="text-xs text-gray-500">
+                                    Erstellt: @todo.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                                </span>
+                            </div>
+                        </div>
+                        
+                        @* Aktionen (nur für edit/admin) *@
+                        <AuthorizeView Policy="CanEdit">
+                            <Authorized>
+                                <div class="flex gap-2">
+                                    <button @onclick="() => ShowEditModal(todo)" 
+                                            class="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
+                                            title="Bearbeiten">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </button>
+                                    
+                                    <button @onclick="() => DeleteTodo(todo)" 
+                                            class="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors"
+                                            title="Löschen">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </Authorized>
+                        </AuthorizeView>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* Paginierung *@
+        @if (TodoList.TotalPages > 1)
+        {
+            <div class="flex items-center justify-center gap-2 mt-8">
+                <button @onclick="PreviousPage" 
+                        disabled="@(CurrentPage <= 1)"
+                        class="px-4 py-2 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 text-white rounded-lg transition-colors">
+                    Zurück
+                </button>
+                
+                <span class="text-gray-400 px-4">
+                    Seite @CurrentPage von @TodoList.TotalPages
+                </span>
+                
+                <button @onclick="NextPage" 
+                        disabled="@(CurrentPage >= TodoList.TotalPages)"
+                        class="px-4 py-2 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-600 text-white rounded-lg transition-colors">
+                    Weiter
+                </button>
+            </div>
+        }
+    }
+</div>
+
+@* Modal für Erstellen/Bearbeiten *@
+@if (ShowModal)
+{
+    <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" @onclick="CloseModal">
+        <div class="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700" @onclick:stopPropagation>
+            <h2 class="text-xl font-bold text-white mb-4">
+                @(IsEditing ? "ToDo bearbeiten" : "Neues ToDo")
+            </h2>
+            
+            <EditForm Model="EditModel" OnValidSubmit="SaveTodo">
+                <DataAnnotationsValidator />
+                
+                <div class="space-y-4">
+                    @* Titel *@
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Titel *</label>
+                        <InputText @bind-Value="EditModel.Title" 
+                                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+                        <ValidationMessage For="() => EditModel.Title" class="text-red-400 text-sm mt-1" />
+                    </div>
+                    
+                    @* Beschreibung *@
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Beschreibung</label>
+                        <InputTextArea @bind-Value="EditModel.Description" 
+                                       rows="3"
+                                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+                    </div>
+                    
+                    @* Priorität *@
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Priorität</label>
+                        <InputSelect @bind-Value="EditModel.Priority" 
+                                     class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="1">Hoch</option>
+                            <option value="2">Mittel</option>
+                            <option value="3">Niedrig</option>
+                        </InputSelect>
+                    </div>
+                    
+                    @* Fälligkeitsdatum *@
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Fälligkeitsdatum</label>
+                        <InputDate @bind-Value="EditModel.DueDate" 
+                                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+                    </div>
+                    
+                    @* Erledigt (nur beim Bearbeiten) *@
+                    @if (IsEditing)
+                    {
+                        <div class="flex items-center gap-2">
+                            <InputCheckbox @bind-Value="EditModel.IsCompleted" 
+                                           class="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500" />
+                            <label class="text-gray-300">Erledigt</label>
+                        </div>
+                    }
+                </div>
+                
+                @if (ModalError != null)
+                {
+                    <div class="mt-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+                        <p class="text-red-400 text-sm">@ModalError</p>
+                    </div>
+                }
+                
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" 
+                            @onclick="CloseModal"
+                            class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                        Abbrechen
+                    </button>
+                    <button type="submit" 
+                            disabled="@IsSaving"
+                            class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white rounded-lg transition-colors">
+                        @(IsSaving ? "Speichere..." : "Speichern")
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private bool IsLoading { get; set; } = true;
+    private bool IsSaving { get; set; }
+    private string? Error { get; set; }
+    private string? ModalError { get; set; }
+    
+    private TodoListResponse? TodoList { get; set; }
+    private int CurrentPage { get; set; } = 1;
+    private string? SearchTerm { get; set; }
+    private string? FilterCompleted { get; set; }
+    private string? FilterPriority { get; set; }
+    
+    private bool ShowModal { get; set; }
+    private bool IsEditing { get; set; }
+    private string? EditingId { get; set; }
+    private TodoEditModel EditModel { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTodos();
+    }
+
+    private async Task LoadTodos()
+    {
+        IsLoading = true;
+        Error = null;
+
+        try
+        {
+            var query = $"?page={CurrentPage}&pageSize=10";
+            
+            if (!string.IsNullOrEmpty(SearchTerm))
+                query += $"&searchTerm={Uri.EscapeDataString(SearchTerm)}";
+            
+            if (!string.IsNullOrEmpty(FilterCompleted))
+                query += $"&isCompleted={FilterCompleted}";
+            
+            if (!string.IsNullOrEmpty(FilterPriority))
+                query += $"&priority={FilterPriority}";
+
+            TodoList = await Http.GetFromJsonAsync<TodoListResponse>($"/api/todos{query}");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Fehler beim Laden der ToDos");
+            Error = "Fehler beim Laden der ToDos. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            CurrentPage = 1;
+            await LoadTodos();
+        }
+    }
+
+    private async Task ToggleCompleted(TodoResponse todo)
+    {
+        try
+        {
+            var request = new { isCompleted = !todo.IsCompleted };
+            var response = await Http.PatchAsJsonAsync($"/api/todos/{todo.Id}/completed", request);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadTodos();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Fehler beim Ändern des Status");
+        }
+    }
+
+    private void ShowCreateModal()
+    {
+        IsEditing = false;
+        EditingId = null;
+        EditModel = new TodoEditModel { Priority = 2 };
+        ModalError = null;
+        ShowModal = true;
+    }
+
+    private void ShowEditModal(TodoResponse todo)
+    {
+        IsEditing = true;
+        EditingId = todo.Id;
+        EditModel = new TodoEditModel
+        {
+            Title = todo.Title,
+            Description = todo.Description,
+            Priority = todo.Priority,
+            DueDate = todo.DueDate,
+            IsCompleted = todo.IsCompleted
+        };
+        ModalError = null;
+        ShowModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowModal = false;
+    }
+
+    private async Task SaveTodo()
+    {
+        IsSaving = true;
+        ModalError = null;
+
+        try
+        {
+            HttpResponseMessage response;
+            
+            if (IsEditing && EditingId != null)
+            {
+                var request = new
+                {
+                    title = EditModel.Title,
+                    description = EditModel.Description,
+                    priority = EditModel.Priority,
+                    dueDate = EditModel.DueDate,
+                    isCompleted = EditModel.IsCompleted
+                };
+                response = await Http.PutAsJsonAsync($"/api/todos/{EditingId}", request);
+            }
+            else
+            {
+                var request = new
+                {
+                    title = EditModel.Title,
+                    description = EditModel.Description,
+                    priority = EditModel.Priority,
+                    dueDate = EditModel.DueDate
+                };
+                response = await Http.PostAsJsonAsync("/api/todos", request);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowModal = false;
+                await LoadTodos();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ModalError = $"Fehler: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Fehler beim Speichern");
+            ModalError = "Ein Fehler ist aufgetreten.";
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private async Task DeleteTodo(TodoResponse todo)
+    {
+        // In Produktion: Bestätigungsdialog anzeigen
+        try
+        {
+            var response = await Http.DeleteAsync($"/api/todos/{todo.Id}");
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadTodos();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Fehler beim Löschen");
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        if (CurrentPage > 1)
+        {
+            CurrentPage--;
+            await LoadTodos();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (TodoList != null && CurrentPage < TodoList.TotalPages)
+        {
+            CurrentPage++;
+            await LoadTodos();
+        }
+    }
+
+    private string GetPriorityClass(int priority) => priority switch
+    {
+        1 => "bg-red-500/20 text-red-400 border border-red-500/30",
+        2 => "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30",
+        3 => "bg-blue-500/20 text-blue-400 border border-blue-500/30",
+        _ => "bg-gray-500/20 text-gray-400 border border-gray-500/30"
+    };
+
+    private string GetPriorityText(int priority) => priority switch
+    {
+        1 => "Hoch",
+        2 => "Mittel",
+        3 => "Niedrig",
+        _ => "Unbekannt"
+    };
+
+    // Edit Model für das Formular
+    public class TodoEditModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Titel ist erforderlich")]
+        [System.ComponentModel.DataAnnotations.StringLength(200, MinimumLength = 3, ErrorMessage = "Titel muss zwischen 3 und 200 Zeichen lang sein")]
+        public string Title { get; set; } = "";
+        
+        public string? Description { get; set; }
+        public int Priority { get; set; } = 2;
+        public DateTime? DueDate { get; set; }
+        public bool IsCompleted { get; set; }
+    }
+
+    // Response DTOs
+    public record TodoListResponse(
+        List<TodoResponse> Items,
+        int TotalCount,
+        int Page,
+        int PageSize,
+        int TotalPages
+    );
+
+    public record TodoResponse(
+        string Id,
+        string Title,
+        string? Description,
+        bool IsCompleted,
+        int Priority,
+        DateTime? DueDate,
+        string UserId,
+        string? UserTimeZone,
+        string? UserCulture,
+        DateTime CreatedAt,
+        DateTime? UpdatedAt,
+        string? UpdatedBy
+    );
+}

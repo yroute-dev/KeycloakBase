@@ -1,0 +1,31 @@
+﻿@* ### Keycloak Login Code *@
+@page "/error"
+@inject ErrorState ErrorState
+@inject NavigationManager Navigation
+@inject IClipboardService ClipboardService
+
+<PageTitle>Fehler</PageTitle>
+
+<div class="mx-auto max-w-3xl">
+    <h1 class="mb-4 text-2xl font-bold text-white">Ein unerwarteter Fehler ist aufgetreten</h1>
+    <div class="h-96 overflow-y-scroll rounded-lg border border-red-600 bg-red-600/20 p-4 text-red-200">
+        <pre class="whitespace-pre-wrap text-xs">@ErrorState.LastError</pre>
+    </div>
+    <div class="mt-4">
+        <button class="rounded bg-gray-700 px-4 py-2 text-white" @onclick="CopyError">Fehler kopieren</button>
+        <button class="ml-2 rounded bg-gray-700 px-4 py-2 text-white" @onclick="GoHome">Zurück zur Startseite</button>
+    </div>
+</div>
+
+@code {
+    private async Task CopyError()
+    {
+        await ClipboardService.SetTextAsync(ErrorState.LastError ?? string.Empty);
+    }
+
+    private void GoHome()
+    {
+        ErrorState.LastError = null;
+        Navigation.NavigateTo("/");
+    }
+}

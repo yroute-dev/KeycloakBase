@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KeycloakTest.ServiceDefaults\KeycloakTest.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\YRoute.Keycloak.Base\YRoute.Keycloak.Base.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- OpenAPI/Swagger Dokumentation -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.2" />
+
+    <!-- JWT Bearer Token Authentifizierung f�r API-Schutz -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.2" />
+
+    <!-- MongoDB Client f�r Datenbankzugriff -->
+    <PackageReference Include="Aspire.MongoDB.Driver" Version="13.1.0" />
+
+    <!-- FluentValidation f�r Eingabevalidierung (Best Practice) -->
+    <PackageReference Include="FluentValidation" Version="12.1.1" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
+  </ItemGroup>
+
+</Project>

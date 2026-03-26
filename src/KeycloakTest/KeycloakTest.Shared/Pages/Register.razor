@@ -1,0 +1,105 @@
+@* =============================================================================
+   Register.razor - Registrierungsseite
+   =============================================================================
+   Ermöglicht neuen Benutzern, ein Konto zu erstellen.
+   Leitet zu Keycloak weiter für die eigentliche Registrierung.
+   ============================================================================= *@
+
+@* ### Keycloak Login Code *@
+@page "/register"
+@inject IAuthNavigationService AuthNavigation
+
+<PageTitle>Registrieren - KeycloakTest</PageTitle>
+
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="w-full max-w-md">
+        <div class="bg-gray-800 rounded-xl p-8 border border-gray-700 shadow-2xl">
+            @* Logo und Titel *@
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-green-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-2">Konto erstellen</h1>
+                <p class="text-gray-400">Erstelle ein neues Benutzerkonto</p>
+            </div>
+
+            @* Vorteile Liste *@
+            <div class="space-y-3 mb-6">
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="text-sm">Verwalte deine ToDo-Listen</span>
+                </div>
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="text-sm">Sichere Authentifizierung mit Keycloak</span>
+                </div>
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="text-sm">Personalisiertes Profil mit Profilbild</span>
+                </div>
+            </div>
+
+            @* Info-Box *@
+            <div class="bg-gray-700/50 rounded-lg p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <svg class="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <p class="text-sm text-gray-300">
+                            Du wirst zu <span class="text-purple-400 font-medium">Keycloak</span> weitergeleitet, 
+                            um dein Konto sicher zu erstellen.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            @* Register Button *@
+            <button @onclick="HandleRegister" 
+                    class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium text-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                Jetzt registrieren
+            </button>
+
+            @* Divider *@
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-gray-700"></div>
+                </div>
+                <div class="relative flex justify-center text-sm">
+                    <span class="px-2 bg-gray-800 text-gray-500">oder</span>
+                </div>
+            </div>
+
+            @* Login Link *@
+            <div class="text-center">
+                <p class="text-gray-400 mb-3">Bereits ein Konto?</p>
+                <a href="/login" 
+                   class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                    </svg>
+                    Anmelden
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Task HandleRegister() => AuthNavigation.RegisterAsync("/");
+}

@@ -1,0 +1,100 @@
+@* =============================================================================
+   Login.razor - Login-Seite
+   =============================================================================
+   Zeigt eine schöne Login-Seite bevor zu Keycloak weitergeleitet wird.
+   ============================================================================= *@
+
+@* ### Keycloak Login Code *@
+@page "/login"
+@inject NavigationManager Navigation
+@inject IAuthNavigationService AuthNavigation
+
+<PageTitle>Anmelden - KeycloakTest</PageTitle>
+
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="w-full max-w-md">
+        <div class="bg-gray-800 rounded-xl p-8 border border-gray-700 shadow-2xl">
+            @* Logo und Titel *@
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-2">Willkommen zurück!</h1>
+                <p class="text-gray-400">Melde dich an, um fortzufahren</p>
+            </div>
+
+            @* Info-Box *@
+            <div class="bg-gray-700/50 rounded-lg p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <svg class="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <p class="text-sm text-gray-300">
+                            Du wirst zu <span class="text-purple-400 font-medium">Keycloak</span> weitergeleitet, 
+                            um dich sicher anzumelden.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            @* Login Button *@
+            <button @onclick="HandleLogin" 
+                    class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors font-medium text-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+                Anmelden
+            </button>
+
+            @* Divider *@
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-gray-700"></div>
+                </div>
+                <div class="relative flex justify-center text-sm">
+                    <span class="px-2 bg-gray-800 text-gray-500">oder</span>
+                </div>
+            </div>
+
+            @* Registrieren Link *@
+            <div class="text-center">
+                <p class="text-gray-400 mb-3">Noch kein Konto?</p>
+                <button @onclick="HandleRegister" 
+                        class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                    Konto erstellen
+                </button>
+            </div>
+        </div>
+
+        @* Footer *@
+        <p class="text-center text-gray-500 text-sm mt-6">
+            Durch die Anmeldung akzeptierst du unsere 
+            <a href="#" class="text-purple-400 hover:underline">Nutzungsbedingungen</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized()
+    {
+        ReturnUrl ??= "/";
+    }
+
+    private Task HandleLogin() => AuthNavigation.LoginAsync(ReturnUrl ?? "/");
+
+    private Task HandleRegister() => AuthNavigation.RegisterAsync("/");
+}

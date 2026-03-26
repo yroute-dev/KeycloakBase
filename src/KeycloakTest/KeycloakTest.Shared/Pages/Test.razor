@@ -1,0 +1,276 @@
+@* =============================================================================
+   Test.razor - Test-Seite für Rechteprüfung
+   =============================================================================
+   Demonstriert die verschiedenen Autorisierungsstufen und API-Aufrufe.
+   ============================================================================= *@
+
+@page "/test"
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ILogger<Test> Logger
+
+<PageTitle>Test & Rechteprüfung - KeycloakTest</PageTitle>
+
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-white mb-2">Test & Rechteprüfung</h1>
+        <p class="text-gray-400">
+            Diese Seite demonstriert die Autorisierung und API-Endpunkte mit verschiedenen Berechtigungsstufen.
+        </p>
+    </div>
+
+    <div class="grid gap-6">
+        @* Benutzerinformationen vom API *@
+        <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                Benutzerinformationen (vom API)
+            </h2>
+            
+            <button @onclick="LoadUserInfo" 
+                    disabled="@IsLoadingUserInfo"
+                    class="mb-4 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white rounded-lg transition-colors text-sm">
+                @(IsLoadingUserInfo ? "Lädt..." : "API aufrufen: GET /api/test/me")
+            </button>
+            
+            @if (UserInfo != null)
+            {
+                <div class="bg-gray-700/50 rounded-lg p-4 overflow-x-auto">
+                    <pre class="text-sm text-gray-300 whitespace-pre-wrap">@System.Text.Json.JsonSerializer.Serialize(UserInfo, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+                </div>
+            }
+            
+            @if (UserInfoError != null)
+            {
+                <div class="bg-red-500/20 border border-red-500/30 rounded-lg p-4">
+                    <p class="text-red-400 text-sm">@UserInfoError</p>
+                </div>
+            }
+        </div>
+
+        @* Rollenbasierte Bereiche *@
+        <div class="grid md:grid-cols-3 gap-4">
+            @* Readonly *@
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="px-2 py-1 text-xs rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                        readonly
+                    </span>
+                    <span class="px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                        edit
+                    </span>
+                    <span class="px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                        admin
+                    </span>
+                </div>
+                
+                <h3 class="font-semibold text-white mb-2">Lesen</h3>
+                
+                <AuthorizeView Policy="CanRead">
+                    <Authorized>
+                        <p class="text-green-400 text-sm">✓ Du hast Lesezugriff!</p>
+                        <button @onclick="TestCanRead" 
+                                class="mt-3 w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm">
+                            Test: CanRead API
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <p class="text-red-400 text-sm">✗ Kein Lesezugriff</p>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+
+            @* Edit *@
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                        edit
+                    </span>
+                    <span class="px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                        admin
+                    </span>
+                </div>
+                
+                <h3 class="font-semibold text-white mb-2">Bearbeiten</h3>
+                
+                <AuthorizeView Policy="CanEdit">
+                    <Authorized>
+                        <p class="text-green-400 text-sm">✓ Du kannst bearbeiten!</p>
+                        <button @onclick="TestCanEdit" 
+                                class="mt-3 w-full px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-colors text-sm">
+                            Test: CanEdit API
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <p class="text-red-400 text-sm">✗ Keine Bearbeitungsrechte</p>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+
+            @* Admin *@
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                        admin
+                    </span>
+                </div>
+                
+                <h3 class="font-semibold text-white mb-2">Administrieren</h3>
+                
+                <AuthorizeView Policy="IsAdmin">
+                    <Authorized>
+                        <p class="text-green-400 text-sm">✓ Du bist Administrator!</p>
+                        <button @onclick="TestAdminOnly" 
+                                class="mt-3 w-full px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm">
+                            Test: Admin-Only API
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <p class="text-red-400 text-sm">✗ Keine Admin-Rechte</p>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        @* API-Test Ergebnis *@
+        @if (ApiTestResult != null)
+        {
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <h2 class="text-lg font-semibold text-white mb-4">API-Test Ergebnis</h2>
+                
+                <div class="@GetResultClass()">
+                    <pre class="text-sm whitespace-pre-wrap">@ApiTestResult</pre>
+                </div>
+            </div>
+        }
+
+        @* Erklärung der Rollen *@
+        <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h2 class="text-lg font-semibold text-white mb-4">Rollenübersicht</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-4 text-gray-400 font-medium">Aktion</th>
+                            <th class="text-center py-3 px-4 text-blue-400 font-medium">readonly</th>
+                            <th class="text-center py-3 px-4 text-yellow-400 font-medium">edit</th>
+                            <th class="text-center py-3 px-4 text-red-400 font-medium">admin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-gray-700/50">
+                            <td class="py-3 px-4 text-gray-300">ToDos anzeigen</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                        <tr class="border-b border-gray-700/50">
+                            <td class="py-3 px-4 text-gray-300">ToDo als erledigt markieren (PATCH)</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                        <tr class="border-b border-gray-700/50">
+                            <td class="py-3 px-4 text-gray-300">ToDo erstellen</td>
+                            <td class="text-center py-3 px-4 text-red-400">✗</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                        <tr class="border-b border-gray-700/50">
+                            <td class="py-3 px-4 text-gray-300">ToDo bearbeiten (PUT)</td>
+                            <td class="text-center py-3 px-4 text-red-400">✗</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                        <tr class="border-b border-gray-700/50">
+                            <td class="py-3 px-4 text-gray-300">ToDo löschen</td>
+                            <td class="text-center py-3 px-4 text-red-400">✗</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-gray-300">Benutzer verwalten</td>
+                            <td class="text-center py-3 px-4 text-red-400">✗</td>
+                            <td class="text-center py-3 px-4 text-red-400">✗</td>
+                            <td class="text-center py-3 px-4 text-green-400">✓</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool IsLoadingUserInfo { get; set; }
+    private object? UserInfo { get; set; }
+    private string? UserInfoError { get; set; }
+    private string? ApiTestResult { get; set; }
+    private bool ApiTestSuccess { get; set; }
+
+    private async Task LoadUserInfo()
+    {
+        IsLoadingUserInfo = true;
+        UserInfo = null;
+        UserInfoError = null;
+
+        try
+        {
+            UserInfo = await Http.GetFromJsonAsync<object>("/api/test/me");
+        }
+        catch (HttpRequestException ex)
+        {
+            UserInfoError = $"Fehler: {ex.Message}";
+            Logger.LogError(ex, "Fehler beim Laden der Benutzerinformationen");
+        }
+        finally
+        {
+            IsLoadingUserInfo = false;
+        }
+    }
+
+    private async Task TestCanRead()
+    {
+        await CallTestApi("/api/test/can-read");
+    }
+
+    private async Task TestCanEdit()
+    {
+        await CallTestApi("/api/test/can-edit");
+    }
+
+    private async Task TestAdminOnly()
+    {
+        await CallTestApi("/api/test/admin-only");
+    }
+
+    private async Task CallTestApi(string endpoint)
+    {
+        ApiTestResult = null;
+        
+        try
+        {
+            var response = await Http.GetAsync(endpoint);
+            var content = await response.Content.ReadAsStringAsync();
+            
+            ApiTestSuccess = response.IsSuccessStatusCode;
+            ApiTestResult = $"Status: {(int)response.StatusCode} {response.StatusCode}\n\n{content}";
+        }
+        catch (Exception ex)
+        {
+            ApiTestSuccess = false;
+            ApiTestResult = $"Fehler: {ex.Message}";
+        }
+    }
+
+    private string GetResultClass()
+    {
+        return ApiTestSuccess 
+            ? "bg-green-500/20 border border-green-500/30 rounded-lg p-4 text-green-400"
+            : "bg-red-500/20 border border-red-500/30 rounded-lg p-4 text-red-400";
+    }
+}

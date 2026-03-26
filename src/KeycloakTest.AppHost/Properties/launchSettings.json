@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "https://keycloaktest.dev.localhost:17110;http://keycloaktest.dev.localhost:15197",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21013",
+        "ASPIRE_DASHBOARD_MCP_ENDPOINT_URL": "https://localhost:23149",
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22155"
+      }
+    },
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://keycloaktest.dev.localhost:15197",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:19068",
+        "ASPIRE_DASHBOARD_MCP_ENDPOINT_URL": "http://localhost:18157",
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:20113"
+      }
+    }
+  }
+}

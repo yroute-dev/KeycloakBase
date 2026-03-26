@@ -1,0 +1,261 @@
+@* =============================================================================
+   Profile.razor - Benutzerprofilseite
+   =============================================================================
+   Zeigt Benutzerinformationen und Links zu Profil-Aktionen.
+   ============================================================================= *@
+
+@* ### Keycloak Login Code *@
+@page "/profile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Navigation
+@inject IUserProfileService UserProfileService
+
+<PageTitle>Mein Profil - KeycloakTest</PageTitle>
+
+<div class="max-w-2xl mx-auto">
+    @* Header *@
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-white mb-2">Mein Profil</h1>
+        <p class="text-gray-400">Verwalte deine Profiloptionen und Einstellungen.</p>
+    </div>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="space-y-6">
+                @* Profilbild-Karte *@
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 class="text-lg font-semibold text-white mb-4">Profilbild</h2>
+                    
+                    <div class="flex items-center gap-6">
+                        @* Aktuelles Profilbild *@
+                        <div class="relative">
+                            <div class="w-20 h-20 md:w-24 md:h-24 rounded-full bg-purple-600 flex items-center justify-center text-white text-xl md:text-2xl font-bold overflow-hidden">
+                                @if (!string.IsNullOrWhiteSpace(ProfileImageUrl))
+                                {
+                                    <img src="@ProfileImageUrl" alt="Profilbild" class="w-full h-full object-cover" />
+                                }
+                                else
+                                {
+                                    @GetInitials(context.User.Identity?.Name)
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="flex-1 space-y-2">
+                            <InputFile OnChange="OnProfileImageSelected" accept="image/*" />
+                            @if (!string.IsNullOrWhiteSpace(ProfileImageStatus))
+                            {
+                                <p class="text-sm text-gray-400">@ProfileImageStatus</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @* Adresse *@
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 class="text-lg font-semibold text-white mb-4">Adresse</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm text-gray-400">Straße</label>
+                            <InputText class="w-full mt-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded" @bind-Value="UserProfile.AddressLine1" />
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-400">Adresszusatz</label>
+                            <InputText class="w-full mt-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded" @bind-Value="UserProfile.AddressLine2" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-sm text-gray-400">PLZ</label>
+                                <InputText class="w-full mt-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded" @bind-Value="UserProfile.PostalCode" />
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-400">Stadt</label>
+                                <InputText class="w-full mt-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded" @bind-Value="UserProfile.City" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-400">Land</label>
+                            <InputText class="w-full mt-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded" @bind-Value="UserProfile.Country" />
+                        </div>
+                        <div>
+                            <button class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded" @onclick="SaveProfile">Adresse speichern</button>
+                        </div>
+                    </div>
+                </div>
+
+                @* Benutzerinformationen (aus Keycloak, read-only) *@
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 class="text-lg font-semibold text-white mb-4">Benutzerinformationen</h2>
+                    <p class="text-sm text-gray-400 mb-4">
+                        Diese Informationen werden von Keycloak verwaltet.
+                    </p>
+                    
+                    <dl class="space-y-4">
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Benutzername</dt>
+                            <dd class="mt-1 text-white">@(context.User.Identity?.Name ?? "Nicht verfügbar")</dd>
+                        </div>
+                        
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">E-Mail</dt>
+                            <dd class="mt-1 text-white">@(GetEmail(context.User) ?? "Nicht verfügbar")</dd>
+                        </div>
+                        
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Rollen</dt>
+                            <dd class="mt-1 flex flex-wrap gap-2">
+                                @foreach (var role in GetRoles(context.User))
+                                {
+                                    <span class="px-3 py-1 rounded-full text-sm @GetRoleBadgeClass(role)">
+                                        @role
+                                    </span>
+                                }
+                                @if (!GetRoles(context.User).Any())
+                                {
+                                    <span class="text-gray-400 text-sm">Keine Rollen zugewiesen</span>
+                                }
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                @* Passwort ändern Link *@
+                <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 class="text-lg font-semibold text-white mb-2">Passwort</h2>
+                    <p class="text-sm text-gray-400 mb-4">
+                        Du wirst zu Keycloak weitergeleitet, um dein Passwort zu ändern.
+                    </p>
+                    <a href="/change-password" 
+                       class="inline-flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                        Passwort ändern
+                    </a>
+                </div>
+
+                @* Konto löschen - Gefahrenzone *@
+                <div class="bg-gray-800 rounded-xl p-6 border border-red-500/30">
+                    <h2 class="text-lg font-semibold text-red-400 mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        Gefahrenzone
+                    </h2>
+                    <p class="text-sm text-gray-400 mb-4">
+                        Das Löschen deines Kontos ist endgültig und kann nicht rückgängig gemacht werden.
+                    </p>
+                    <a href="/delete-account" 
+                       class="inline-flex items-center px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 rounded-lg transition-colors">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Konto löschen
+                    </a>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private UserProfileDto UserProfile { get; set; } = new();
+    private string? ProfileImageUrl { get; set; }
+    private string? ProfileImageStatus { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        UserProfile = await UserProfileService.GetAsync();
+        UpdateProfileImageUrl();
+    }
+
+    private async Task SaveProfile()
+    {
+        UserProfile = await UserProfileService.SaveAsync(UserProfile);
+    }
+
+    private async Task OnProfileImageSelected(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file == null)
+        {
+            return;
+        }
+
+        if (file.Size > 2 * 1024 * 1024)
+        {
+            ProfileImageStatus = "Das Bild ist zu groß (max. 2 MB).";
+            return;
+        }
+
+        await using var stream = file.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        await UserProfileService.UpdateProfileImageAsync(ms.ToArray(), file.ContentType);
+        UserProfile.ProfileImageBase64 = Convert.ToBase64String(ms.ToArray());
+        UserProfile.ProfileImageMimeType = file.ContentType;
+        UpdateProfileImageUrl();
+        ProfileImageStatus = "Profilbild aktualisiert.";
+    }
+
+    private void UpdateProfileImageUrl()
+    {
+        if (!string.IsNullOrWhiteSpace(UserProfile.ProfileImageBase64) && !string.IsNullOrWhiteSpace(UserProfile.ProfileImageMimeType))
+        {
+            ProfileImageUrl = $"data:{UserProfile.ProfileImageMimeType};base64,{UserProfile.ProfileImageBase64}";
+        }
+        else
+        {
+            ProfileImageUrl = null;
+        }
+    }
+    /// <summary>
+    /// Extrahiert die Initialen aus dem Benutzernamen.
+    /// </summary>
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        
+        return name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
+    }
+
+    /// <summary>
+    /// Extrahiert die E-Mail aus den Claims.
+    /// </summary>
+    private string? GetEmail(System.Security.Claims.ClaimsPrincipal user)
+    {
+        return user.FindFirst("email")?.Value 
+            ?? user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+    }
+
+    /// <summary>
+    /// Extrahiert die Rollen aus den Claims.
+    /// </summary>
+    private IEnumerable<string> GetRoles(System.Security.Claims.ClaimsPrincipal user)
+    {
+        return user.FindAll(System.Security.Claims.ClaimTypes.Role)
+            .Concat(user.FindAll("role"))
+            .Concat(user.FindAll("roles"))
+            .Select(c => c.Value)
+            .Distinct();
+    }
+
+    /// <summary>
+    /// Gibt die CSS-Klasse für das Rollen-Badge zurück.
+    /// </summary>
+    private string GetRoleBadgeClass(string role) => role.ToLower() switch
+    {
+        "admin" => "bg-red-500/20 text-red-400",
+        "edit" => "bg-yellow-500/20 text-yellow-400",
+        "readonly" => "bg-blue-500/20 text-blue-400",
+        _ => "bg-gray-500/20 text-gray-400"
+    };
+}

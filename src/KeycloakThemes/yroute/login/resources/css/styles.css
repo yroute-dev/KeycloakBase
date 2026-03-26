@@ -1,0 +1,221 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+    --yroute-bg-dark: #040511;
+    --yroute-bg-mid: #0b1120;
+    --yroute-card: rgba(13, 19, 38, 0.85);
+    --yroute-card-border: rgba(148, 163, 184, 0.2);
+    --yroute-accent: #f97316;
+    --yroute-accent-strong: #fb5607;
+    --yroute-text: #f8fafc;
+    --yroute-text-muted: #94a3b8;
+    --yroute-shadow: 0 25px 60px rgba(2, 6, 23, 0.55);
+}
+
+html, body {
+    min-height: 100%;
+    background-color: var(--yroute-bg-dark);
+}
+
+body.login-pf {
+    font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at top, rgba(79, 70, 229, 0.4), transparent 60%),
+        radial-gradient(circle at 20% 20%, rgba(236, 72, 153, 0.2), transparent 50%),
+        var(--yroute-bg-mid);
+    color: var(--yroute-text);
+}
+
+body.login-pf::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 80% 0%, rgba(248, 113, 113, 0.25), transparent 30%),
+        radial-gradient(circle at 10% 90%, rgba(251, 191, 36, 0.2), transparent 35%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+#kc-content {
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+#kc-content-wrapper {
+    width: 100%;
+    max-width: 420px;
+}
+
+#kc-header {
+    background: transparent;
+    padding: 3rem 0 1rem;
+    text-align: center;
+}
+
+#kc-header-wrapper {
+    position: relative;
+    width: 180px;
+    height: 60px;
+    margin: 0 auto;
+    text-indent: -9999px;
+}
+
+#kc-header-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('../img/logo.svg') no-repeat center;
+    background-size: contain;
+}
+
+.kc-logo-text {
+    display: none;
+}
+
+#kc-page-title {
+    margin-top: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+#kc-form-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+#kc-form-login {
+    background: var(--yroute-card);
+    border: 1px solid var(--yroute-card-border);
+    border-radius: 32px;
+    padding: 2.25rem;
+    box-shadow: var(--yroute-shadow);
+    backdrop-filter: blur(18px);
+}
+
+#kc-form-login .form-group {
+    margin-bottom: 1.5rem;
+}
+
+#kc-form-login label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--yroute-text-muted);
+    margin-bottom: 0.35rem;
+}
+
+#kc-form-login .form-control {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--yroute-card-border);
+    border-radius: 16px;
+    padding: 0.9rem 1.1rem;
+    color: var(--yroute-text);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#kc-form-login .form-control:focus {
+    border-color: var(--yroute-accent);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.3);
+}
+
+#kc-form-login .form-control::placeholder {
+    color: rgba(148, 163, 184, 0.65);
+}
+
+#kc-form-buttons {
+    margin-top: 2rem;
+}
+
+#kc-login {
+    background: linear-gradient(120deg, var(--yroute-accent), var(--yroute-accent-strong));
+    border: none;
+    border-radius: 999px;
+    padding: 0.95rem 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0 18px 35px rgba(249, 115, 22, 0.28);
+}
+
+#kc-login:hover {
+    filter: brightness(1.05);
+}
+
+#kc-login:active {
+    transform: translateY(1px);
+}
+
+#kc-form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--yroute-text-muted);
+}
+
+#kc-form-options .checkbox label {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+#kc-form-options a,
+.kc-feedback-text a,
+#kc-registration a {
+    color: var(--yroute-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#kc-form-options a:hover,
+.kc-feedback-text a:hover,
+#kc-registration a:hover {
+    text-decoration: underline;
+}
+
+#kc-info-wrapper {
+    text-align: center;
+    margin-top: 2.5rem;
+    color: var(--yroute-text-muted);
+}
+
+#kc-registration {
+    margin-top: 0.75rem;
+}
+
+#kc-registration span {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.alert-error,
+.alert {
+    border-radius: 16px;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.1);
+    color: #fecaca;
+    font-weight: 500;
+}
+
+.login-pf body {
+    max-width: none;
+}
+
+@media (max-width: 600px) {
+    #kc-content {
+        padding: 1.5rem 1rem;
+    }
+
+    #kc-form-login {
+        padding: 1.75rem;
+        border-radius: 24px;
+    }
+
+    #kc-form-options {
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: flex-start;
+    }
+}

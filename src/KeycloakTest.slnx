@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="KeycloakTest.ApiService/KeycloakTest.ApiService.csproj" />
+  <Project Path="KeycloakTest.AppHost/KeycloakTest.AppHost.csproj" />
+  <Project Path="KeycloakTest.ServiceDefaults/KeycloakTest.ServiceDefaults.csproj" />
+  <Project Path="KeycloakTest.Tests/KeycloakTest.Tests.csproj" />
+  <Project Path="KeycloakTest/KeycloakTest.Shared/KeycloakTest.Shared.csproj" />
+  <Project Path="KeycloakTest/KeycloakTest.Web/KeycloakTest.Web.csproj" />
+  <Project Path="YRoute.Keycloak.Base/YRoute.Keycloak.Base.csproj" />
+  <Project Path="YRoute.Keycloak.Maui/YRoute.Keycloak.Maui.csproj" />
+  <Project Path="YRoute.Keycloak.Web/YRoute.Keycloak.Web.csproj" />
+  <Project Path="KeycloakTest/KeycloakTest/KeycloakTest.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
+</Solution>
